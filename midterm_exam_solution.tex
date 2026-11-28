@@ -1,0 +1,842 @@
+%% ======================================================================
+%%  Midterm Exam -- SAMPLE SOLUTION
+%%
+%%  Same layout as the exam paper (midterm_exam.tex): cover page,
+%%  regulations, question boxes and answer pages, with worked solutions
+%%  typed into the answer spaces.
+%%
+%%  * Compile with pdfLaTeX (Overleaf's default). Every package below is
+%%    part of TeX Live, so the file compiles on Overleaf as-is.
+%%  * Answers flow onto as many answer pages as they need. Each extra page
+%%    gets the exam's heading ("Page Left Blank for Answer to Question N")
+%%    automatically, so you can edit the solutions freely.
+%%  * \showmarkingfalse (below) hides the marking notes, e.g. before the
+%%    solution is posted for students.
+%% ======================================================================
+\documentclass[12pt,letterpaper]{article}
+
+%% ---------- Fonts (the original is set in Times New Roman) ------------
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{mathptmx}
+
+%% ---------- Page layout ----------------------------------------------
+%% The exam's text starts 1.55in from the top. Answer pages carry a
+%% heading line there, so the text area starts one line (25.87pt) lower;
+%% question pages are pulled back up to 1.55in by \questionpage.
+\newlength{\examtop}     \setlength{\examtop}{1.55in}
+\newlength{\headingroom} \setlength{\headingroom}{25.87pt}
+\newlength{\soltop}      \setlength{\soltop}{\dimexpr\examtop+\headingroom\relax}
+\newlength{\solheadsep}  \setlength{\solheadsep}{\dimexpr\headingroom-12pt\relax}
+\usepackage[letterpaper, top=\soltop, bottom=1in, left=1in, right=1in,
+            headheight=16pt, headsep=\solheadsep, footskip=0.45in]{geometry}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\linespread{1.0945}   % 12pt text on 15.9pt lines (Word's 1.15 line spacing)
+\widowpenalty=10000
+\clubpenalty=10000
+
+%% ---------- Packages --------------------------------------------------
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{needspace}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+%% ---------- Switches --------------------------------------------------
+%% Page 1 was not among the source pages, so a placeholder cover page is
+%% included. Use \coverpagefalse to start the paper at page 2 instead.
+\newif\ifcoverpage
+\coverpagetrue
+
+%% \lb marks where each line ends in the original paper. With
+%% \exactbreakstrue lines break exactly there; with \exactbreaksfalse
+%% LaTeX re-flows the text itself (useful after editing a question).
+\newif\ifexactbreaks
+\exactbreakstrue
+\newcommand{\lb}{\ifexactbreaks\newline\fi}
+
+%% Marking notes for TAs. Use \showmarkingfalse to hide them.
+\newif\ifshowmarking
+\showmarkingtrue
+
+%% ---------- Page headings and footer ----------------------------------
+%% \questionpage{N} starts the page with question N's box (no heading).
+%% \answerstartpage starts a page headed "Answer to Question N:".
+%% Every other page after question N is headed
+%% "Page Left Blank for Answer to Question N", as in the exam.
+\gdef\currentq{}
+\gdef\questionpagenum{0}
+\gdef\answerstartnum{0}
+\newcommand{\headingL}{%
+  \ifnum\value{page}=\answerstartnum\relax
+    \textbf{Answer to Question \currentq:}%
+  \fi}
+\newcommand{\headingC}{%
+  \ifx\currentq\empty\else
+    \ifnum\value{page}=\questionpagenum\relax\else
+      \ifnum\value{page}=\answerstartnum\relax\else
+        \textbf{Page Left Blank for Answer to Question \currentq}%
+      \fi
+    \fi
+  \fi}
+\newcommand{\questionpage}[1]{%
+  \newpage
+  \gdef\currentq{#1}%
+  \xdef\questionpagenum{\the\value{page}}%
+  \gdef\answerstartnum{0}%
+  \vspace*{-\dimexpr\headingroom+\topskip\relax}}
+\newcommand{\answerstartpage}{%
+  \newpage
+  \xdef\answerstartnum{\the\value{page}}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\headingL}
+\fancyhead[C]{\headingC}
+\fancyfoot[C]{\fontsize{11pt}{13pt}\selectfont
+  Page \textbf{\thepage} of \textbf{\pageref{LastPage}}}
+
+%% ---------- Exam macros (same as the exam paper) ----------------------
+\newlength{\cellpad}\setlength{\cellpad}{0.08in}  % padding inside question boxes
+\newlength{\boxgrow}\setlength{\boxgrow}{\dimexpr\cellpad+0.5pt\relax}
+\definecolor{codeshade}{gray}{0.93}               % light grey band behind code
+
+% \qmarks[<width>]{<text>}: ends a paragraph and sets <text> in bold at a
+% tab stop <width> from the right margin (default 1in), like the Word tab
+% stops in the original. Moves to its own line if the last line is full.
+\newcommand{\qmarks}[2][1in]{{\unskip\nobreak\hfill\penalty50\hskip.2em\null
+  \nobreak\hfill\makebox[#1][l]{\textbf{#2}}\strut
+  \parfillskip=0pt \finalhyphendemerits=0 \par}}
+
+% \begin{questionbox}{<number>}{<marks>} ... \end{questionbox}
+% Bordered question box; its text lines up with the page margins.
+\newtcolorbox{questionbox}[2]{%
+  enhanced, sharp corners, colback=white, colframe=black, boxrule=0.5pt,
+  boxsep=0pt, left=\cellpad, right=\cellpad, top=0.7pt, bottom=27.2pt,
+  grow to left by=\boxgrow, grow to right by=\boxgrow,
+  before skip balanced=0pt, after skip balanced=10.4pt,
+  before upper={\raggedright\setlength{\parskip}{10pt}%
+    \textbf{Question #1}\qmarks{(#2)}},
+  after upper={\par\ifdim\prevdepth>-1000pt
+    \kern\dimexpr.3\baselineskip-\prevdepth\relax\fi}}
+
+% \begin{codeblock}[<options>] ... \end{codeblock}
+% Code on a grey band across the question box, in bold Times as in the
+% original. Type the code exactly as it should appear (spaces are kept).
+% Options: code indent=<length>, blank line before, blank line after.
+\newtcblisting{codeblock}[1][]{%
+  listing only, enhanced, sharp corners, frame hidden, colback=codeshade,
+  boxrule=0pt, boxsep=0pt, left=\cellpad, right=\cellpad, top=-6.1pt,
+  bottom=6.5pt, grow to left by=\cellpad, grow to right by=\cellpad,
+  before skip balanced=10.1pt, after skip balanced=0.5pt,
+  listing options={basicstyle=\linespread{1}\fontsize{12pt}{25.87pt}%
+    \selectfont\bfseries,   % one text line + 10pt, as in the original
+    columns=fullflexible, keepspaces=true, aboveskip=0pt, belowskip=0pt},
+  #1}
+\tcbset{
+  code indent/.style={left=\cellpad+#1},
+  blank line before/.style={before skip balanced=36pt},
+  blank line after/.style={after skip balanced=26.4pt},
+}
+
+\newcommand{\blankline}{\par\vspace{\dimexpr\baselineskip+\parskip\relax}}
+\newcommand{\qindent}{\hspace*{0.5in}}
+\newcommand{\redbold}[1]{\textcolor{red}{\textbf{#1}}}
+\newcommand{\answerlabel}{\textbf{Answer:}}
+
+%% ---------- Solution macros -------------------------------------------
+\colorlet{solcolor}{black}           % colour of the solution text
+\definecolor{markcolor}{gray}{0.35}  % colour of the marking notes
+
+% Solution text, typed into the answer spaces
+\newenvironment{solution}%
+  {\par\color{solcolor}\setlength{\parskip}{8pt}%
+   \renewcommand{\arraystretch}{1.25}}%
+  {\par}
+\newcommand{\solpart}[1]{\needspace{5\baselineskip}\textbf{#1}\enspace}  % i., ii., ...
+\newcommand{\subhead}[1]{\needspace{10\baselineskip}\textbf{#1}}        % a), b), ...
+\newcommand{\finalanswer}[1]{\par\nopagebreak\textbf{Final answer:} #1\par}
+\newcommand{\marking}[1]{\ifshowmarking\par{\small\color{markcolor}%
+  \textbf{Marking:} #1\par}\fi}
+\newcommand{\code}[1]{\textbf{#1}}                      % code in running text
+\newcommand{\nl}{\textbackslash n}                     % newline character
+
+% Lists inside solutions use the same indents as the regulations list
+\setlist[enumerate]{label=\arabic*., leftmargin=0.5in, labelindent=0.25in,
+  labelwidth=0.25in, labelsep=0pt, align=left, topsep=0pt, itemsep=3pt,
+  parsep=0pt}
+\setlist[itemize]{label=\textbullet, leftmargin=0.5in, labelindent=0.25in,
+  labelwidth=0.25in, labelsep=0pt, align=left, topsep=0pt, itemsep=3pt,
+  parsep=0pt}
+
+% Code inside solutions: same grey band and bold Times as the exam, single spaced
+\newtcblisting{solcode}[1][]{%
+  listing only, enhanced, sharp corners, frame hidden, colback=codeshade,
+  boxrule=0pt, boxsep=0pt, left=0.25in, right=\cellpad, top=2pt, bottom=2pt,
+  before skip balanced=4pt, after skip balanced=4pt,
+  listing options={language=Java, basicstyle=\normalfont\bfseries,
+    keywordstyle=\bfseries, commentstyle=\mdseries, showstringspaces=false,
+    literate={-}{{-}}1,   % print - as a hyphen, as Word does
+    columns=fullflexible, keepspaces=true, aboveskip=0pt, belowskip=0pt},
+  #1}
+
+% Linked-list diagrams for Question 2
+\tikzset{list/.style={x=1in, y=1in, >={Stealth[length=5pt]}, line width=0.6pt}}
+
+%% ======================================================================
+\begin{document}
+\raggedright
+\newgeometry{top=\examtop, bottom=1in, left=1in, right=1in, footskip=0.45in}
+
+%% ---------- Page 1: cover (placeholder -- replace the [fields]) -------
+\ifcoverpage
+  {\centering
+   {\fontsize{16pt}{19pt}\selectfont\bfseries [Institution Name]\par}
+   \vspace{8pt}
+   {\fontsize{14pt}{17pt}\selectfont\bfseries [Course Code]: [Course Title]\par}
+   \vspace{8pt}
+   {\fontsize{14pt}{17pt}\selectfont\bfseries Midterm Exam\par}
+   \vspace{4pt}
+   {\fontsize{14pt}{17pt}\selectfont\bfseries Sample Solution\par}
+   \vspace{4pt}
+   [Term]\par}
+  \vspace{30pt}
+  {\renewcommand{\arraystretch}{1.4}%
+  \begin{tabular}{@{}ll@{}}
+    \textbf{Date:}        & [Date] \\
+    \textbf{Time:}        & [Start time] -- [End time] \\
+    \textbf{Duration:}    & [Duration] \\
+    \textbf{Instructor:}  & [Instructor] \\
+    \textbf{Total Marks:} & 20 \\
+  \end{tabular}\par}
+  \vspace{40pt}
+  {\renewcommand{\arraystretch}{2.4}%
+  \begin{tabular}{|p{1.6in}|p{4.5in}|}
+    \hline
+    \textbf{Student Name:} & \\ \hline
+    \textbf{Student ID:}   & \\ \hline
+  \end{tabular}\par}
+  \newpage
+\else
+  \setcounter{page}{2}
+\fi
+
+%% ---------- Page 2: examination regulations ---------------------------
+{\fontsize{14pt}{17pt}\selectfont\bfseries Examination Regulations:\par}
+\vspace{6.8pt}
+{\linespread{1.4276}\selectfont   % Word "1.5 lines"
+\begin{enumerate}[label=\arabic*., leftmargin=0.5in, labelindent=0.25in,
+                  labelwidth=0.25in, labelsep=0pt, align=left,
+                  topsep=0pt, partopsep=0pt, itemsep=0pt, parsep=0pt]
+  \item This is an \textbf{open book} examination.
+  \item Students are \textbf{only allowed} to carry their class notes, handwritten and/or typed (but \lb
+        printed) notes, textbooks and PowerPoint slides.
+  \item All the answers must be answered in this exam paper. \redbold{Do not write on the back side of \lb
+        the pages. Answer in the space provided/allocated for each question.}
+  \item Please make sure to write your name and student ID on the answer booklet in space \lb
+        provided above. Make sure that it is dark enough to be scanned and detected by \lb
+        automated systems.
+  \item Students are \textbf{not allowed} to bring and use their mobiles and electronic devices in the \lb
+        exam.
+  \item Students should bring their student ID cards, and these should be placed on top of the \lb
+        desk to be checked by invigilators circulating during the exam.
+  \item Students should wait until the instruction, \textbf{``You may begin''} is given. Only then, are they \lb
+        allowed to start the exam together.
+  \item Students should be on time for all exams. If a student is late, they will be allowed into the \lb
+        exam hall up to 30 minutes after the start of the exam, but no extra time will be provided. \lb
+        Any later than this, the student is denied entry.
+\end{enumerate}\par}
+\restoregeometry
+
+%% ---------- Question 1 ------------------------------------------------
+\questionpage{1}
+\begin{questionbox}{1}{5 Marks}
+Answer the following questions:
+
+i. What is the reason behind studying a data structures course in a computing program? Do you \lb
+think studying data structures can make you a better programmer? State your opinion (Yes/No) \lb
+and explain the rationale behind it. \qmarks{(2 Marks)}
+
+ii. What is Java bytecode? State one benefit of Java bytecode. \qmarks{(2 Marks)}
+
+iii. Identify the issue in the following code snippet and provide the fix. \qmarks{(1 Mark)}
+
+\begin{codeblock}[code indent=0.5in]
+int studentId = input.nextInt();
+String studentName = input.nextLine();
+\end{codeblock}
+\end{questionbox}
+\answerlabel
+
+\begin{solution}
+\solpart{i.}A \textbf{data structure} is a way of organizing data in memory so that the
+operations a program needs (insert, delete, search, access and traverse) can be carried out
+efficiently. A data structures course is part of every computing program because:
+
+\begin{enumerate}
+\item \textbf{Every program manages data}, and the structure chosen decides how much time and
+memory each operation costs. For example, to find one value among $n = 1{,}000{,}000$ items, an
+unsorted array needs up to 1,000,000 comparisons ($O(n)$), a sorted array with binary search
+needs only about 20 ($O(\log n)$, since $\log_2 10^6 \approx 20$), and a hash table needs $O(1)$
+on average.
+\item \textbf{It teaches how to analyze and compare solutions} with Big O notation, so the
+choice of a structure or an algorithm is justified rather than guessed.
+\item \textbf{It is the foundation for later topics} such as algorithms, databases (indexes,
+B-trees), operating systems (scheduling queues) and compilers (stacks, symbol tables).
+\item \textbf{The ideas are language-independent:} an abstract data type such as a stack, a
+queue or a map is the same concept in Java, C++ or Python; only the syntax changes.
+\end{enumerate}
+
+\textbf{Opinion: Yes}, studying data structures makes you a better programmer, because you
+learn to:
+\begin{itemize}
+\item \textbf{choose the right tool for each task}, e.g.\ \code{ArrayList} for fast access by
+index, \code{LinkedList} for frequent insertions and removals at the ends, \code{HashMap} for
+fast look-up by key, \code{PriorityQueue} to always serve the most urgent item first;
+\item \textbf{write programs that scale}: an $O(n^2)$ approach that is fine for 100 items can be
+far too slow for a million items, while the right structure keeps it fast;
+\item \textbf{understand the libraries you use}: what the Java Collections Framework classes do
+internally and what each of their operations costs;
+\item \textbf{solve problems more easily}: many problems become simple once the data is
+organized well (for example, checking matching brackets with a stack).
+\end{itemize}
+
+\finalanswer{Yes. Knowing data structures and their costs lets a programmer write faster, more
+memory-efficient and more scalable programs.}
+\marking{1 mark for the purpose of the course (organizing data so that operations are efficient,
+and analyzing and choosing structures); 1 mark for a clear Yes/No with a reasoned justification.
+A well-argued ``No'' can also earn this mark.}
+
+\solpart{ii.}\textbf{Java bytecode} is the platform-independent, intermediate code that the
+Java compiler (\code{javac}) produces from Java source code. It is stored in \code{.class}
+files and is executed by the \textbf{Java Virtual Machine (JVM)}, not directly by the
+computer's processor. (Each instruction starts with a one-byte operation code, hence the name
+``bytecode''.)
+
+From source code to a running program:
+\begin{enumerate}
+\item The programmer writes the source code, e.g.\ \code{Add.java}.
+\item \code{javac Add.java} compiles it into \code{Add.class}, which contains bytecode.
+\item \code{java Add} starts the JVM, which loads the class, \textbf{verifies} the bytecode, and
+then \textbf{interprets} it and/or compiles the frequently used parts into native machine code
+for that particular processor and operating system (\textbf{Just-In-Time}, JIT, compilation).
+\end{enumerate}
+
+Example: the method below and the bytecode \code{javac} generates for it (as listed by
+\code{javap -c}):
+
+\begin{solcode}
+static int add(int a, int b) {
+    int c = a + b;
+    return c;
+}
+\end{solcode}
+
+\begin{center}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Bytecode} & \textbf{What the JVM does} \\ \hline
+\code{0: iload\_0}  & push \code{a} onto the operand stack \\ \hline
+\code{1: iload\_1}  & push \code{b} \\ \hline
+\code{2: iadd}      & pop both values and push \code{a + b} \\ \hline
+\code{3: istore\_2} & store the result in local variable \code{c} \\ \hline
+\code{4: iload\_2}  & push \code{c} \\ \hline
+\code{5: ireturn}   & return the value on top of the stack \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{Benefit: platform independence (``write once, run anywhere'').} Bytecode is not tied
+to any processor or operating system, so the same \code{.class} file runs unchanged on
+Windows, macOS, Linux or any other device that has a JVM. The program does not have to be
+recompiled for each platform.
+
+Other acceptable benefits: \textbf{security} (the JVM's bytecode verifier checks the code
+before it runs), a \textbf{compact, portable} format that is easy to distribute over a network,
+and \textbf{good performance} through JIT compilation.
+
+\finalanswer{Bytecode is the intermediate, platform-independent instruction set for the JVM
+that \code{javac} produces; one benefit is portability: compile once, run on any JVM.}
+\marking{1 mark for the definition (intermediate code produced by the compiler and run by the
+JVM); 1 mark for one valid benefit with a short explanation. Describing bytecode as ``machine
+code that the processor understands'' earns 0 for the definition.}
+
+\solpart{iii.}\textbf{Issue:} \code{input.nextInt()} reads only the digits of the number and
+leaves the \textbf{newline character} (typed when the user presses Enter) in the input. The
+next call, \code{input.nextLine()}, reads everything up to the next newline; because the
+newline is the very next character, it returns an \textbf{empty string} at once, and the user
+never gets to type the name.
+
+Trace, with the user typing \code{301234567}, Enter, \code{Alice Chen}, Enter
+(\code{\nl} = newline):
+
+\begin{center}
+\begin{tabular}{|c|l|l|l|}
+\hline
+\textbf{Step} & \textbf{Call} & \textbf{Input left before the call} & \textbf{Returns} \\ \hline
+1 & \code{input.nextInt()}  & \code{301234567\nl Alice Chen\nl} & \code{301234567} \\ \hline
+2 & \code{input.nextLine()} & \code{\nl Alice Chen\nl}          & \code{""} (empty) \\ \hline
+\end{tabular}
+\end{center}
+
+So \code{studentName} becomes \code{""} instead of \code{"Alice Chen"}.
+
+\textbf{Fix:} after \code{nextInt()}, consume the rest of that line before reading the name:
+
+\begin{solcode}
+int studentId = input.nextInt();
+input.nextLine();   // discard the leftover newline
+String studentName = input.nextLine();
+\end{solcode}
+
+The extra \code{nextLine()} consumes the \code{\nl}, so the next \code{nextLine()} returns
+\code{"Alice Chen"}. Another correct fix is to read every value as a whole line and convert
+the number:
+
+\begin{solcode}
+int studentId = Integer.parseInt(input.nextLine());
+String studentName = input.nextLine();
+\end{solcode}
+
+\finalanswer{\code{nextLine()} reads the newline left behind by \code{nextInt()} and returns an
+empty string; add \code{input.nextLine();} after \code{nextInt()} to consume it.}
+\marking{0.5 mark for the cause (the leftover newline makes \code{nextLine()} return an empty
+string); 0.5 mark for a working fix. A missing prompt (\code{System.out.println}) is not the
+issue.}
+\end{solution}
+
+%% ---------- Question 2 ------------------------------------------------
+\questionpage{2}
+\begin{questionbox}{2}{7 Marks}
+Assume that a programmer is developing an application and decided to use Linked List as a data \lb
+structure to store certain data. The programmer decides to use a basic singly linked list where \lb
+and there is no tail reference. For the whole scenario assume that insertions and removals can \lb
+only happen at the end (no front or middle insertions or deletions). Given this scenario, answer \lb
+the following questions:
+
+i. What will be the time complexity to insert a new data point? State the complexity in Big O \lb
+notation and explain the rationale behind it. \qmarks{(2 Marks)}
+
+ii. What will be the time complexity to delete a data point? State the complexity in Big O \lb
+notation and explain the rationale behind it. \qmarks{(2 Marks)}
+
+iii. Let's say the programmer now uses a tail pointer. What improvements will be observed in \lb
+time complexity in terms of insertion and deletion? Explain. \qmarks{(2 Marks)}
+
+iv. If the programmer uses a doubly linked list instead, can there be any further improvements in \lb
+time complexity within the context of insertion and deletion operations? Explain. \qmarks{(1 Mark)}
+\end{questionbox}
+\answerlabel
+
+\begin{solution}
+\textbf{Set-up.} In a singly linked list each node stores its data and one reference,
+\code{next}, to the following node. With no tail reference, the list keeps only \code{head}, a
+reference to the first node. Let $n$ be the number of nodes, with
+\code{class Node \{ int data; Node next; \}}.
+
+\begin{center}
+\begin{tikzpicture}[list]
+  \node[anchor=east] at (-0.2,0.15) {\code{head}};
+  \draw[->] (-0.2,0.15) -- (0,0.15);
+  \foreach \v [count=\k from 0] in {10,20,30,40} {
+    \draw (\k,0) rectangle ++(0.45,0.3);
+    \node at (\k+0.225,0.15) {\v};
+    \draw (\k+0.45,0) rectangle ++(0.2,0.3);
+  }
+  \foreach \k in {0,1,2} {
+    \fill (\k+0.55,0.15) circle (1.4pt);
+    \draw[->] (\k+0.55,0.15) -- (\k+1,0.15);
+  }
+  \draw (3.45,0) -- (3.65,0.3);
+  \node[anchor=west] at (3.7,0.15) {\code{null}};
+  \node[below] at (2.325,0) {\small second-to-last};
+  \node[below] at (3.325,0) {\small last node};
+\end{tikzpicture}
+\end{center}
+
+\solpart{i.}\textbf{Insertion at the end takes $O(n)$ time.}
+
+\textbf{Rationale.} The new node must be linked after the current \emph{last} node, so the
+method needs a reference to that node. The only way into the list is \code{head}, so it has to
+walk from the first node to the last one, following one \code{next} link at a time.
+
+\textbf{Steps}, with the number of times each line runs (list with $n \geq 1$ nodes):
+
+\begin{center}
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Code of} \code{addLast(int item)} & \textbf{Times executed} \\ \hline
+\code{Node newNode = new Node(item);}                  & $1$ \\ \hline
+\code{if (head == null) \{ head = newNode; return; \}} & $1$ \\ \hline
+\code{Node curr = head;}                               & $1$ \\ \hline
+\code{while (curr.next != null)}                       & $n$ \\ \hline
+\code{\hspace*{1.5em}curr = curr.next;}                & $n-1$ \\ \hline
+\code{curr.next = newNode;}                            & $1$ \\ \hline
+\end{tabular}
+\end{center}
+
+The loop test is checked $n$ times: it is true at the first $n-1$ nodes and false at the last
+node, so the body moves \code{curr} forward $n-1$ times. Counting one step per line executed:
+\[ T(n) = 1 + 1 + 1 + n + (n-1) + 1 = 2n + 3 . \]
+Only the loop depends on $n$; dropping the constant 3 and the coefficient 2 gives $O(n)$. (For
+1,000 nodes the loop follows 999 links before it can attach the new node.)
+
+\finalanswer{$O(n)$, linear time: with no tail reference the whole list must be traversed to
+reach the last node.}
+\marking{1 mark for $O(n)$; 1 mark for the rationale (no tail reference, so the list is
+traversed from \code{head} to the last node).}
+
+\solpart{ii.}\textbf{Deletion at the end takes $O(n)$ time.}
+
+\textbf{Rationale.} After the last node is removed, the \emph{second-to-last} node becomes the
+new last node, so its \code{next} must be set to \code{null}. Nodes only point forward, so the
+second-to-last node can only be reached by walking from \code{head}.
+
+\begin{center}
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Code of} \code{removeLast()} & \textbf{Times executed} \\ \hline
+\code{if (head == null) throw new NoSuchElementException();} & $1$ \\ \hline
+\code{if (head.next == null) \{ int d = head.data; head = null; return d; \}} & $1$ \\ \hline
+\code{Node curr = head;} & $1$ \\ \hline
+\code{while (curr.next.next != null)} & $n-1$ \\ \hline
+\code{\hspace*{1.5em}curr = curr.next;} & $n-2$ \\ \hline
+\code{int d = curr.next.data;} & $1$ \\ \hline
+\code{curr.next = null;}\quad (unlink the old last node) & $1$ \\ \hline
+\code{return d;} & $1$ \\ \hline
+\end{tabular}
+\end{center}
+
+For a list with $n \geq 2$ nodes the loop stops when \code{curr} is the second-to-last node,
+after $n-2$ moves (the test is checked $n-1$ times):
+\[ T(n) = 1 + 1 + 1 + (n-1) + (n-2) + 1 + 1 + 1 = 2n + 3 \;\Rightarrow\; O(n). \]
+
+\finalanswer{$O(n)$: the list must be traversed to find the node before the last one.}
+\marking{1 mark for $O(n)$; 1 mark for the rationale (the second-to-last node must be found by
+traversal, because a singly linked node has no link back to its predecessor).}
+
+\solpart{iii.}\textbf{With a tail pointer, insertion improves to $O(1)$; deletion stays
+$O(n)$.}
+
+\textbf{Insertion: $O(n) \rightarrow O(1)$.} \code{tail} already refers to the last node, so no
+traversal is needed: link the new node after \code{tail}, then move \code{tail} to it.
+
+\begin{solcode}
+void addLast(int item) {
+    Node newNode = new Node(item);
+    if (head == null) { head = newNode; tail = newNode; }   // empty list
+    else { tail.next = newNode; tail = newNode; }   // link, then move tail
+}
+\end{solcode}
+
+At most four statements run, whatever the value of $n$, so $T(n)$ is a constant: $O(1)$.
+
+\textbf{Deletion: still $O(n)$.} \code{tail} gives direct access to the last node, but
+removing it means changing the \emph{second-to-last} node (set its \code{next} to \code{null}
+and make \code{tail} refer to it). A singly linked node has no reference to the node before it,
+so we still have to walk from \code{head} (list with at least two nodes):
+
+\begin{solcode}
+Node curr = head;
+while (curr.next != tail)   // n - 2 moves
+    curr = curr.next;
+curr.next = null;   // unlink the old last node
+tail = curr;        // second-to-last node is the new tail
+\end{solcode}
+
+\finalanswer{Insertion at the end improves from $O(n)$ to $O(1)$; deletion at the end does not
+improve and remains $O(n)$.}
+\marking{1 mark for insertion $O(1)$ with the reason (direct access through \code{tail}); 1
+mark for deletion still $O(n)$ with the reason (the node before \code{tail} must be found by
+traversal). Claiming that deletion also becomes $O(1)$ loses the second mark.}
+
+\solpart{iv.}\textbf{Yes: deletion at the end also becomes $O(1)$.} In a doubly linked list
+every node also stores \code{prev}, a reference to the node before it. With \code{head} and
+\code{tail} references (as in iii), the second-to-last node is simply \code{tail.prev}, one
+step away:
+
+\begin{center}
+\begin{tikzpicture}[list]
+  \foreach \v [count=\k from 0] in {10,20,30,40} {
+    \pgfmathsetmacro{\x}{1.15*\k}
+    \draw (\x,0) rectangle ++(0.18,0.3);
+    \draw (\x+0.18,0) rectangle ++(0.42,0.3);
+    \node at (\x+0.39,0.15) {\v};
+    \draw (\x+0.6,0) rectangle ++(0.18,0.3);
+  }
+  \foreach \k in {0,1,2} {
+    \pgfmathsetmacro{\x}{1.15*\k}
+    \fill (\x+0.69,0.21) circle (1.3pt);
+    \draw[->] (\x+0.69,0.21) -- (\x+1.15,0.21);
+    \fill (\x+1.24,0.09) circle (1.3pt);
+    \draw[->] (\x+1.24,0.09) -- (\x+0.78,0.09);
+  }
+  \draw (0,0) -- (0.18,0.3);
+  \draw (4.05,0) -- (4.23,0.3);
+  \node[anchor=east] at (-0.2,0.15) {\code{head}};
+  \draw[->] (-0.2,0.15) -- (0,0.15);
+  \node[anchor=west] at (4.43,0.15) {\code{tail}};
+  \draw[->] (4.43,0.15) -- (4.23,0.15);
+  \node[below] at (2.69,0) {\small \code{tail.prev}};
+\end{tikzpicture}
+\end{center}
+
+\begin{solcode}
+int removeLast() {     // list with at least two nodes
+    int d = tail.data;
+    tail = tail.prev;    // step back to the second-to-last node: O(1)
+    tail.next = null;    // unlink the old last node
+    return d;
+}
+\end{solcode}
+
+(With a single node, set \code{head = tail = null}.) Insertion stays $O(1)$: set
+\code{newNode.prev = tail}, then \code{tail.next = newNode} and \code{tail = newNode}. Both
+operations now run a fixed number of statements, independent of $n$. The price is one extra
+reference per node: more memory, although the space is still $O(n)$.
+
+\begin{center}
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{List} & \textbf{Insert at end} & \textbf{Delete at end} \\ \hline
+Singly linked, \code{head} only          & $O(n)$ & $O(n)$ \\ \hline
+Singly linked, \code{head} + \code{tail} & $O(1)$ & $O(n)$ \\ \hline
+Doubly linked, \code{head} + \code{tail} & $O(1)$ & $O(1)$ \\ \hline
+\end{tabular}
+\end{center}
+
+\finalanswer{Yes. Using \code{tail.prev}, deletion at the end improves from $O(n)$ to $O(1)$;
+insertion stays $O(1)$.}
+\marking{1 mark for ``yes, deletion becomes $O(1)$'' with the \code{prev} (\code{tail.prev})
+reason. Without a tail reference a doubly linked list would still need $O(n)$ to reach the
+end, so the answer keeps the tail pointer from iii.}
+\end{solution}
+
+%% ---------- Question 3 ------------------------------------------------
+\questionpage{3}
+\begin{questionbox}{3}{3 Marks}
+Answer the following questions:
+
+i. What is the basic difference between Stack and Queue data structures in terms of data \lb
+management? \qmarks{(1 Mark)}
+
+ii. Explain one example of an application/situation in which Stack can be used as a data structure \lb
+and one example in which Queue can be used as a data structure? \qmarks{(2 Marks)}
+\end{questionbox}
+\answerlabel
+
+\begin{solution}
+\solpart{i.}The difference is the \textbf{order in which elements are removed}:
+\begin{itemize}
+\item \textbf{Stack: LIFO (Last In, First Out).} Elements are added (\code{push}) and removed
+(\code{pop}) at the \emph{same end}, the top, so the most recently added element leaves first.
+\item \textbf{Queue: FIFO (First In, First Out).} Elements are added (\code{enqueue}) at the
+rear and removed (\code{dequeue}) from the front, the \emph{opposite end}, so the earliest
+added element leaves first.
+\end{itemize}
+
+Example: insert 1, 2, 3 in that order.
+\begin{itemize}
+\item Stack: push 1, push 2, push 3 gives [1, 2, 3] (bottom $\rightarrow$ top); the pops
+return \textbf{3, 2, 1}.
+\item Queue: enqueue 1, 2, 3 gives [1, 2, 3] (front $\rightarrow$ rear); the dequeues return
+\textbf{1, 2, 3}.
+\end{itemize}
+A stack reverses the insertion order; a queue keeps it.
+
+\finalanswer{A stack is LIFO (insert and remove at the same end); a queue is FIFO (insert at
+the rear, remove from the front).}
+\marking{0.5 mark for stack = LIFO; 0.5 mark for queue = FIFO.}
+
+\solpart{ii.}\textbf{Stack example: checking that brackets are balanced} (used by compilers
+and code editors). Scan the text from left to right: push every opening bracket; at a closing
+bracket, pop the top and check that it is the matching opening bracket. The most recently
+opened bracket must be closed first, which is exactly LIFO. Trace for
+\code{\{ [ ( ) ] \}}:
+
+\begin{center}
+\begin{tabular}{|c|l|l|}
+\hline
+\textbf{Read} & \textbf{Action} & \textbf{Stack (bottom $\rightarrow$ top)} \\ \hline
+\code{\{} & push                         & \code{\{} \\ \hline
+\code{[}  & push                         & \code{\{ [} \\ \hline
+\code{(}  & push                         & \code{\{ [ (} \\ \hline
+\code{)}  & pop \code{(}, which matches  & \code{\{ [} \\ \hline
+\code{]}  & pop \code{[}, which matches  & \code{\{} \\ \hline
+\code{\}} & pop \code{\{}, which matches & (empty) \\ \hline
+\end{tabular}
+\end{center}
+
+The stack is empty at the end and every pop matched, so the brackets are balanced. (Other
+valid examples: undo in an editor, the browser's Back button, the method-call stack used for
+recursion.)
+
+\textbf{Queue example: a shared printer (print queue).} Print jobs are printed in the order in
+which they were sent. If students A, B and C send jobs J1, J2 and J3 in that order, the jobs
+are enqueued as [J1, J2, J3] (front $\rightarrow$ rear), and the printer dequeues J1 first,
+then J2, then J3. This is first come, first served, which is FIFO and is fair to everyone
+waiting. (Other valid examples: process scheduling in an operating system, a customer-service
+call line, the keyboard buffer, breadth-first search.)
+
+\finalanswer{Stack: checking balanced brackets (or undo, the Back button, the call stack).
+Queue: a printer's job queue (or process scheduling, a call-centre line).}
+\marking{1 mark for a valid stack application explained with LIFO; 1 mark for a valid queue
+application explained with FIFO. An example that is only named, without explaining why LIFO or
+FIFO fits, earns 0.5 mark.}
+\end{solution}
+
+%% ---------- Question 4 ------------------------------------------------
+\questionpage{4}
+\begin{questionbox}{4}{5 Marks}
+Answer the following questions:
+
+i. Given the resource functions below, state the time complexity of each using Big O notation. \lb
+Assume $n \geq 2$. \qmarks[2in]{(0.5 marks each = 2 Marks)}
+
+\qindent a) $T(n) = 5\sqrt{n} + 3\log_2 n$
+
+\qindent b) $T(n) = 4n^3 + 7n^2 + 2n + 1$
+
+\qindent c) $T(n) = 500000$
+
+\qindent d) $T(n) = 2^n + n^5 + 100$
+\blankline
+
+ii. Consider the following Java method: \qmarks[2in]{(1 mark each = 3 Marks)}
+
+\begin{codeblock}[blank line before, blank line after]
+static void incrementAll(int[] values) {
+    for (int i = 0; i < values.length; i++) {
+        values[i] = values[i] + 1;
+    }
+}
+\end{codeblock}
+Let n be the size of the ``values'' array. Answer the following questions:
+
+a) Calculate and simplify the resource function T(n).
+
+b) Determine the Big O time complexity.
+
+c) Determine the additional space complexity. Justify your answer.
+\end{questionbox}
+
+%% ---------- Answer to Question 4 (starts on the next page) ------------
+\answerstartpage
+\begin{solution}
+\solpart{i.}\textbf{Method.} For each function: (1) find the term that grows fastest as $n$
+grows; (2) drop the lower-order terms and the constant factor; (3) check the result with the
+definition: $T(n)$ is $O(g(n))$ if there are constants $c > 0$ and $n_0$ such that
+$T(n) \le c \cdot g(n)$ for all $n \ge n_0$. Useful order of growth:
+\[ 1 \;<\; \log n \;<\; \sqrt{n} \;<\; n \;<\; n \log n \;<\; n^2 \;<\; n^3 \;<\; 2^n . \]
+
+\subhead{a)} $T(n) = 5\sqrt{n} + 3\log_2 n$
+\begin{itemize}
+\item Terms: $5\sqrt{n} = 5n^{1/2}$ and $3\log_2 n$. A logarithm grows more slowly than any
+positive power of $n$, since $\lim_{n\to\infty} \frac{\log_2 n}{\sqrt{n}} = 0$, so $5\sqrt{n}$
+dominates. For example, at $n = 65{,}536$: $5\sqrt{n} = 1{,}280$ but $3\log_2 n = 48$.
+\item Drop $3\log_2 n$ and the factor 5: $O(\sqrt{n})$.
+\item Check: $\log_2 n \le \sqrt{n}$ for all $n \ge 16$ (both equal 4 at $n = 16$; $6 \le 8$ at
+$n = 64$; $10 \le 32$ at $n = 1024$). So for $n \ge 16$,
+$T(n) \le 5\sqrt{n} + 3\sqrt{n} = 8\sqrt{n}$: take $c = 8$, $n_0 = 16$.
+\end{itemize}
+\finalanswer{$T(n) = O(\sqrt{n})$}
+
+\subhead{b)} $T(n) = 4n^3 + 7n^2 + 2n + 1$
+\begin{itemize}
+\item A polynomial is dominated by its highest power, here $4n^3$.
+\item Drop $7n^2 + 2n + 1$ and the factor 4: $O(n^3)$.
+\item Check: for $n \ge 1$, $n^2 \le n^3$, $n \le n^3$ and $1 \le n^3$, so
+$T(n) \le 4n^3 + 7n^3 + 2n^3 + n^3 = 14n^3$: take $c = 14$, $n_0 = 1$.
+\end{itemize}
+\finalanswer{$T(n) = O(n^3)$}
+
+\subhead{c)} $T(n) = 500000$
+\begin{itemize}
+\item The value does not depend on $n$ at all; however large, it is a constant.
+\item Check: $T(n) = 500000 \le 500000 \cdot 1$ for every $n$: take $c = 500000$, $n_0 = 2$.
+\end{itemize}
+\finalanswer{$T(n) = O(1)$}
+
+\subhead{d)} $T(n) = 2^n + n^5 + 100$
+\begin{itemize}
+\item An exponential grows faster than any polynomial: $\lim_{n\to\infty} \frac{n^5}{2^n} = 0$.
+For example, at $n = 30$: $2^{30} \approx 1.07 \times 10^9$ but $30^5 \approx 2.43 \times 10^7$.
+So $2^n$ dominates.
+\item Drop $n^5 + 100$: $O(2^n)$.
+\item Check: $n^5 \le 2^n$ for all $n \ge 23$ ($23^5 = 6{,}436{,}343 \le 2^{23} = 8{,}388{,}608$;
+each further step doubles $2^n$ but multiplies $n^5$ by at most $(24/23)^5 \approx 1.24$), and
+$100 \le 2^n$ for $n \ge 7$. So for $n \ge 23$, $T(n) \le 3 \cdot 2^n$: take $c = 3$,
+$n_0 = 23$.
+\end{itemize}
+\finalanswer{$T(n) = O(2^n)$}
+
+\marking{0.5 mark each for the correct bound; $\Theta$ is also accepted, since all four bounds
+are tight. Common errors: $O(\log n)$ for a) and $O(n^5)$ for d).}
+
+\solpart{ii.}Let $n$ = \code{values.length}.
+
+\textbf{a) Resource function.} Count the basic operations (assignments, comparisons and
+arithmetic) on each line, and how many times each line runs:
+
+\begin{center}
+\begin{tabular}{|l|l|c|c|}
+\hline
+\textbf{Code} & \textbf{Operations per execution} & \textbf{Times executed} & \textbf{Total} \\ \hline
+\code{int i = 0}                 & 1 (assignment)           & $1$   & $1$ \\ \hline
+\code{i < values.length}         & 1 (comparison)           & $n+1$ & $n+1$ \\ \hline
+\code{values[i] = values[i] + 1} & 2 (addition, assignment) & $n$   & $2n$ \\ \hline
+\code{i++}                       & 1 (increment)            & $n$   & $n$ \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+\item \code{int i = 0} runs once, before the loop starts.
+\item The test \code{i < values.length} runs $n+1$ times: it is true for
+$i = 0, 1, \dots, n-1$ ($n$ times) and false once more when $i = n$, which ends the loop.
+\item The body and \code{i++} run once per iteration: $n$ times each.
+\end{itemize}
+
+Adding the totals and simplifying:
+\[ T(n) = 1 + (n+1) + 2n + n = 4n + 2 . \]
+Check with $n = 3$: $1 + 4 + 6 + 3 = 14 = 4(3) + 2$. Any consistent way of counting gives a
+linear function $T(n) = an + b$; for example, counting the array read and the \code{length}
+look-up as extra operations and \code{i++} as an addition plus an assignment gives $7n + 3$.
+
+\finalanswer{$T(n) = 4n + 2$}
+
+\subhead{b) Big O.} Keep the fastest-growing term of $T(n) = 4n + 2$, which is $4n$, and drop
+the constant factor: $O(n)$. Check: $4n + 2 \le 4n + 2n = 6n$ for all $n \ge 1$, so $c = 6$,
+$n_0 = 1$. Since $T(n) \ge 4n$ as well, the bound is tight: $\Theta(n)$. Intuitively, each
+element is visited exactly once, so doubling the array doubles the work.
+
+\finalanswer{$O(n)$}
+
+\subhead{c) Additional space.} The method changes the array \emph{in place}. Besides its input,
+it uses only:
+\begin{itemize}
+\item the loop variable \code{i} (one \code{int});
+\item the parameter \code{values}, which is a reference (Java copies the reference, not the
+array);
+\item a temporary value for \code{values[i] + 1}.
+\end{itemize}
+This is the same small amount of memory for any $n$; no new array or collection is created.
+The $n$ integers of the array are the input, not additional memory.
+
+\finalanswer{$O(1)$ additional space (the total space including the input array is $O(n)$).}
+
+\marking{a) 0.5 mark for the counts per line (test $n+1$ times, body and update $n$ times) and
+0.5 mark for simplifying to the form $an + b$; accept any consistent count. b) 1 mark for
+$O(n)$. c) 0.5 mark for $O(1)$ and 0.5 mark for the justification. Common errors: summing the
+index values ($\sum i = n(n-1)/2$) instead of counting iterations, although the body does
+constant work; answering $O(n)$ space by counting the input array.}
+\end{solution}
+
+\vspace*{\fill}
+{\centering\textbf{End of Exam - Good Luck!}\par}
+
+\end{document}
